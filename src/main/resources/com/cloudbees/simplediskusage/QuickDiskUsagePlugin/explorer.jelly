@@ -1,0 +1,170 @@
+<!--
+
+    The MIT License (MIT)
+
+    Copyright (c) 2026, CloudBees, Inc. and contributors.
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in
+    all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+    THE SOFTWARE.
+
+-->
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:st="jelly:stapler" xmlns:l="/lib/layout">
+    <j:set var="header">
+        <st:include page="header.jelly" />
+    </j:set>
+
+    <l:settings-subpage permission="${app.SYSTEM_READ}" header="${header}" title="${%Disk Usage Explorer}">
+        <st:adjunct includes="com.cloudbees.simplediskusage.QuickDiskUsagePlugin.explorer-view"/>
+        <st:include page="message.jelly" />
+        <l:tabBar>
+            <l:tab name="${%Jobs}" href="."/>
+            <l:tab name="${%Directories}" href="./directories"/>
+            <l:tab name="${%Explorer}" active="true" href="./explorer"/>
+        </l:tabBar>
+
+        <div id="sdu-explorer-root" class="sdu-exp-shell" data-data-url="${rootURL}/manage/disk-usage-simple/explorerData">
+            <!-- Summary KPI Cards -->
+            <div class="sdu-exp-kpi-grid">
+                <div class="sdu-exp-kpi-card">
+                    <div class="sdu-exp-kpi-label">Workspaces</div>
+                    <div class="sdu-exp-kpi-value" id="sdu-kpi-ws">-</div>
+                    <div class="sdu-exp-kpi-meta" id="sdu-kpi-ws-meta">0 files</div>
+                </div>
+                <div class="sdu-exp-kpi-card">
+                    <div class="sdu-exp-kpi-label">Tools</div>
+                    <div class="sdu-exp-kpi-value" id="sdu-kpi-tools">-</div>
+                    <div class="sdu-exp-kpi-meta" id="sdu-kpi-tools-meta">0 files</div>
+                </div>
+                <div class="sdu-exp-kpi-card">
+                    <div class="sdu-exp-kpi-label">Caches</div>
+                    <div class="sdu-exp-kpi-value" id="sdu-kpi-caches">-</div>
+                    <div class="sdu-exp-kpi-meta" id="sdu-kpi-caches-meta">0 files</div>
+                </div>
+                <div class="sdu-exp-kpi-card">
+                    <div class="sdu-exp-kpi-label">Plugin Backups</div>
+                    <div class="sdu-exp-kpi-value" id="sdu-kpi-bak">-</div>
+                    <div class="sdu-exp-kpi-meta" id="sdu-kpi-bak-meta">0 files</div>
+                </div>
+                <div class="sdu-exp-kpi-card">
+                    <div class="sdu-exp-kpi-label">Jobs</div>
+                    <div class="sdu-exp-kpi-value" id="sdu-kpi-jobs">-</div>
+                    <div class="sdu-exp-kpi-meta" id="sdu-kpi-jobs-meta">0 files</div>
+                </div>
+                <div class="sdu-exp-kpi-card sdu-exp-kpi-card--orphaned">
+                    <div class="sdu-exp-kpi-label">Orphaned</div>
+                    <div class="sdu-exp-kpi-value" id="sdu-kpi-orphaned">-</div>
+                    <div class="sdu-exp-kpi-meta" id="sdu-kpi-orphaned-meta">0 orphaned entries</div>
+                </div>
+            </div>
+
+            <!-- Toolbar -->
+            <div class="sdu-exp-toolbar">
+                <div class="sdu-exp-toolbar-row">
+                    <div class="sdu-exp-segmented" role="group" aria-label="View mode">
+                        <button id="sdu-mode-culprits" type="button" class="sdu-exp-seg-btn is-active" data-mode="culprits">Top Culprits</button>
+                        <button id="sdu-mode-tree" type="button" class="sdu-exp-seg-btn" data-mode="tree">Drill-Down</button>
+                    </div>
+
+                    <div class="sdu-exp-search-wrap">
+                        <input id="sdu-search" type="search" class="jenkins-input sdu-exp-search-input" placeholder="Filter by path, name, or job..." aria-label="Filter entries" />
+                    </div>
+
+                    <div class="sdu-exp-select-group">
+                        <label for="sdu-filter-size" class="sdu-exp-select-label">Min Size</label>
+                        <select id="sdu-filter-size" class="jenkins-select sdu-exp-select">
+                            <option value="0">All</option>
+                            <option value="10485760">&gt; 10 MB</option>
+                            <option value="104857600">&gt; 100 MB</option>
+                            <option value="1073741824">&gt; 1 GB</option>
+                        </select>
+                    </div>
+
+                    <div class="sdu-exp-select-group">
+                        <label for="sdu-filter-age" class="sdu-exp-select-label">Age</label>
+                        <select id="sdu-filter-age" class="jenkins-select sdu-exp-select">
+                            <option value="0">All</option>
+                            <option value="7">&gt; 7d</option>
+                            <option value="30">&gt; 30d</option>
+                            <option value="90">&gt; 90d</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="sdu-exp-toolbar-row sdu-exp-toolbar-row--secondary">
+                    <div id="sdu-category-pills" class="sdu-exp-pills" role="group" aria-label="Category filter">
+                        <button type="button" class="sdu-exp-pill is-active" data-category="ALL">All</button>
+                        <button type="button" class="sdu-exp-pill" data-category="WORKSPACE">Workspace</button>
+                        <button type="button" class="sdu-exp-pill" data-category="TOOL">Tool</button>
+                        <button type="button" class="sdu-exp-pill" data-category="CACHE">Cache</button>
+                        <button type="button" class="sdu-exp-pill" data-category="PLUGIN_BACKUP">Plugin Backup</button>
+                        <button type="button" class="sdu-exp-pill" data-category="JOB">Job</button>
+                    </div>
+                    <div class="sdu-exp-toolbar-right">
+                        <label class="sdu-exp-toggle-pill">
+                            <input id="sdu-toggle-orphaned" type="checkbox" />
+                            <span>Orphaned only</span>
+                        </label>
+                        <div id="sdu-result-count" class="sdu-exp-result-count">0 entries</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Breadcrumbs (Drill-Down Mode) -->
+            <nav id="sdu-breadcrumbs" class="sdu-exp-breadcrumbs sdu-exp-hidden" aria-label="Directory breadcrumbs"></nav>
+
+            <!-- Data Table -->
+            <div class="sdu-exp-table-card">
+                <div class="sdu-exp-table-wrap">
+                    <table class="jenkins-table sdu-exp-table" id="sdu-table">
+                        <thead>
+                            <tr>
+                                <th class="sdu-exp-sortable" data-sort="relativePath">
+                                    <span>Name / Path</span>
+                                    <span class="sdu-exp-sort-indicator" aria-hidden="true"></span>
+                                </th>
+                                <th class="sdu-exp-sortable" data-sort="category">
+                                    <span>Category</span>
+                                    <span class="sdu-exp-sort-indicator" aria-hidden="true"></span>
+                                </th>
+                                <th class="sdu-exp-sortable sdu-exp-col-num" data-sort="sizeBytes">
+                                    <span>Size</span>
+                                    <span class="sdu-exp-sort-indicator" aria-hidden="true"></span>
+                                </th>
+                                <th class="sdu-exp-sortable sdu-exp-col-num" data-sort="fileCount">
+                                    <span>Files</span>
+                                    <span class="sdu-exp-sort-indicator" aria-hidden="true"></span>
+                                </th>
+                                <th class="sdu-exp-sortable" data-sort="lastModifiedMillis">
+                                    <span>Last Modified</span>
+                                    <span class="sdu-exp-sort-indicator" aria-hidden="true"></span>
+                                </th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sdu-table-body"></tbody>
+                    </table>
+                </div>
+                <div id="sdu-empty-state" class="sdu-exp-empty-state sdu-exp-hidden">
+                    <div class="sdu-exp-empty-title">No matching entries</div>
+                    <div class="sdu-exp-empty-desc">Try adjusting your filters or click Refresh to run a disk usage scan.</div>
+                </div>
+            </div>
+        </div>
+    </l:settings-subpage>
+</j:jelly>

@@ -1,0 +1,395 @@
+.sdu-exp-shell {
+    --sdu-card-bg: var(--card-background, var(--background));
+    --sdu-surface-alt: var(--table-striped-background, color-mix(in srgb, var(--text-color) 6%, transparent));
+    --sdu-text: var(--text-color);
+    --sdu-text-muted: var(--text-color-secondary);
+    --sdu-border: var(--jenkins-border-color, var(--panel-border-color));
+    --sdu-accent: var(--accent-color, var(--blue));
+    --sdu-warning: var(--warning-color, var(--orange));
+    --sdu-success: var(--success-color, var(--green));
+    --sdu-radius: 10px;
+    --sdu-radius-sm: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 1400px;
+    margin: 12px auto 28px;
+    box-sizing: border-box;
+    color: var(--sdu-text);
+}
+
+.sdu-exp-shell *,
+.sdu-exp-shell *::before,
+.sdu-exp-shell *::after {
+    box-sizing: border-box;
+}
+
+.sdu-exp-hidden {
+    display: none !important;
+}
+
+/* KPI Grid */
+.sdu-exp-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+@media (max-width: 1180px) {
+    .sdu-exp-kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .sdu-exp-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.sdu-exp-kpi-card {
+    background: var(--sdu-card-bg);
+    border: 1px solid var(--sdu-border);
+    border-radius: var(--sdu-radius);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.sdu-exp-kpi-card--orphaned {
+    border-color: color-mix(in srgb, var(--sdu-warning) 45%, var(--sdu-border));
+}
+
+.sdu-exp-kpi-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--sdu-text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sdu-exp-kpi-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.sdu-exp-kpi-meta {
+    font-size: 0.76rem;
+    color: var(--sdu-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Toolbar */
+.sdu-exp-toolbar {
+    background: var(--sdu-card-bg);
+    border: 1px solid var(--sdu-border);
+    border-radius: var(--sdu-radius);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sdu-exp-toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.sdu-exp-toolbar-row--secondary {
+    justify-content: space-between;
+    padding-top: 8px;
+    border-top: 1px solid var(--sdu-border);
+}
+
+.sdu-exp-toolbar-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.sdu-exp-segmented {
+    display: inline-flex;
+    border: 1px solid var(--sdu-border);
+    border-radius: var(--sdu-radius-sm);
+    overflow: hidden;
+    background: var(--sdu-surface-alt);
+}
+
+.sdu-exp-seg-btn {
+    border: 0;
+    background: transparent;
+    color: var(--sdu-text-muted);
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sdu-exp-seg-btn.is-active {
+    background: var(--sdu-accent);
+    color: var(--white);
+}
+
+.sdu-exp-search-wrap {
+    flex: 1 1 220px;
+    min-width: 180px;
+}
+
+.sdu-exp-search-input {
+    width: 100%;
+}
+
+.sdu-exp-select-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.sdu-exp-select-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--sdu-text-muted);
+    white-space: nowrap;
+}
+
+.sdu-exp-select {
+    min-width: 105px;
+}
+
+.sdu-exp-toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border: 1px solid var(--sdu-border);
+    border-radius: var(--sdu-radius-sm);
+    background: var(--sdu-surface-alt);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+}
+
+.sdu-exp-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.sdu-exp-pill {
+    border: 1px solid var(--sdu-border);
+    background: var(--sdu-surface-alt);
+    color: var(--sdu-text);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sdu-exp-pill.is-active {
+    background: var(--sdu-accent);
+    border-color: var(--sdu-accent);
+    color: var(--white);
+}
+
+.sdu-exp-result-count {
+    font-size: 0.82rem;
+    color: var(--sdu-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Breadcrumbs */
+.sdu-exp-breadcrumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--sdu-card-bg);
+    border: 1px solid var(--sdu-border);
+    border-radius: var(--sdu-radius-sm);
+    font-size: 0.86rem;
+}
+
+.sdu-exp-crumb-btn {
+    border: 0;
+    background: transparent;
+    color: var(--sdu-accent);
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.sdu-exp-crumb-btn:hover {
+    background: var(--sdu-surface-alt);
+}
+
+.sdu-exp-crumb-current {
+    font-weight: 700;
+    padding: 2px 6px;
+}
+
+.sdu-exp-crumb-sep {
+    color: var(--sdu-text-muted);
+}
+
+/* Table */
+.sdu-exp-table-card {
+    background: var(--sdu-card-bg);
+    border: 1px solid var(--sdu-border);
+    border-radius: var(--sdu-radius);
+    overflow: hidden;
+    width: 100%;
+}
+
+.sdu-exp-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.sdu-exp-table {
+    width: 100%;
+    margin: 0 !important;
+    border-collapse: collapse;
+}
+
+.sdu-exp-table th,
+.sdu-exp-table td {
+    padding: 10px 14px;
+    vertical-align: middle;
+}
+
+.sdu-exp-sortable {
+    cursor: pointer;
+    white-space: nowrap;
+    user-select: none;
+}
+
+.sdu-exp-sortable:hover {
+    color: var(--sdu-accent);
+}
+
+.sdu-exp-sort-indicator {
+    margin-left: 4px;
+    font-size: 0.74rem;
+    color: var(--sdu-accent);
+}
+
+.sdu-exp-col-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.sdu-exp-name-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 220px;
+}
+
+.sdu-exp-entry-link {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: var(--sdu-accent);
+    font-weight: 600;
+    font-size: 0.92rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sdu-exp-entry-link:hover {
+    text-decoration: underline;
+}
+
+.sdu-exp-entry-name {
+    font-weight: 600;
+    font-size: 0.92rem;
+}
+
+.sdu-exp-entry-path {
+    font-family: var(--font-family-mono, monospace);
+    font-size: 0.76rem;
+    color: var(--sdu-text-muted);
+    word-break: break-all;
+}
+
+.sdu-exp-entry-owner {
+    font-size: 0.76rem;
+    color: var(--sdu-text-muted);
+}
+
+.sdu-exp-size-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.sdu-exp-size-bar-track {
+    width: 84px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--sdu-surface-alt);
+    overflow: hidden;
+}
+
+.sdu-exp-size-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--sdu-accent);
+}
+
+.sdu-exp-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.sdu-exp-badge--cat {
+    background: var(--sdu-surface-alt);
+    border: 1px solid var(--sdu-border);
+}
+
+.sdu-exp-badge--orphaned {
+    background: color-mix(in srgb, var(--sdu-warning) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--sdu-warning) 45%, transparent);
+    color: var(--sdu-warning);
+}
+
+.sdu-exp-badge--ok {
+    background: color-mix(in srgb, var(--sdu-success) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--sdu-success) 38%, transparent);
+    color: var(--sdu-success);
+}
+
+.sdu-exp-empty-state {
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--sdu-text-muted);
+}
+
+.sdu-exp-empty-title {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--sdu-text);
+    margin-bottom: 4px;
+}

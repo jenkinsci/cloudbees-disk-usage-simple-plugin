@@ -32,12 +32,27 @@ public class UsageComputation {
         void onCompleted(Path dir, long usage, long count);
     }
 
+    /**
+     * Optional observer notified for every visited directory and file during the single walk.
+     * Lets callers collect subdirectory breakdowns without performing a second filesystem scan.
+     */
+    public interface SubtreeObserver {
+        void onDirectoryCompleted(Path dir, long usageBytes, long fileCount, long lastModifiedMillis);
+
+        default void onFileVisited(Path file, long sizeBytes, long lastModifiedMillis) {}
+    }
+
     private final Map<Path, CompletionListener> listenerMap;
     private final List<Path> pathsToScan;
+    private SubtreeObserver subtreeObserver;
 
     public UsageComputation(List<Path> pathsToScan) {
         this.pathsToScan = pathsToScan;
         this.listenerMap = new HashMap<>();
+    }
+
+    public void setSubtreeObserver(SubtreeObserver subtreeObserver) {
+        this.subtreeObserver = subtreeObserver;
     }
 
     public void addListener(Path path, CompletionListener listener) {
@@ -95,14 +110,24 @@ public class UsageComputation {
 
         final Stack<AtomicLong> computeStack = new Stack<>();
         final Stack<AtomicLong> counterStack = new Stack<>();
+        final Stack<AtomicLong> lastModStack = subtreeObserver != null ? new Stack<>() : null;
 
         computeStack.push(new AtomicLong(0));
         counterStack.push(new AtomicLong(0));
+        if (lastModStack != null) {
+            lastModStack.push(new AtomicLong(0));
+        }
         Files.walkFileTree(path, new SimpleFileVisitor<>() {
             @Override
             public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
                 computeStack.push(new AtomicLong(0));
                 counterStack.push(new AtomicLong(0));
+                if (lastModStack != null) {
+                    long mod = attrs != null && attrs.lastModifiedTime() != null
+                            ? attrs.lastModifiedTime().toMillis()
+                            : 0L;
+                    lastModStack.push(new AtomicLong(mod));
+                }
 
                 // check every 10 seconds that the process can write a file in JENKINS_HOME
                 // this will lock this thread if the filesystem is frozen
@@ -121,8 +146,16 @@ public class UsageComputation {
 
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) {
-                computeStack.peek().addAndGet(attrs.size());
+                long size = attrs.size();
+                computeStack.peek().addAndGet(size);
                 counterStack.peek().getAndIncrement();
+                if (lastModStack != null) {
+                    long mod = attrs.lastModifiedTime() != null
+                            ? attrs.lastModifiedTime().toMillis()
+                            : 0L;
+                    updateMax(lastModStack.peek(), mod);
+                    subtreeObserver.onFileVisited(file, size, mod);
+                }
                 return FileVisitResult.CONTINUE;
             }
 
@@ -151,16 +184,32 @@ public class UsageComputation {
 
                 long pathDiskUsage = computeStack.pop().get();
                 long pathFileCount = counterStack.pop().get();
+                long pathLastMod = lastModStack != null ? lastModStack.pop().get() : 0L;
                 CompletionListener listener = listenerMap.get(dir);
                 if (listener != null) {
                     listener.onCompleted(dir, pathDiskUsage, pathFileCount);
                 }
+                if (subtreeObserver != null) {
+                    subtreeObserver.onDirectoryCompleted(dir, pathDiskUsage, pathFileCount, pathLastMod);
+                }
 
                 computeStack.peek().addAndGet(pathDiskUsage);
                 counterStack.peek().addAndGet(pathFileCount);
+                if (lastModStack != null) {
+                    updateMax(lastModStack.peek(), pathLastMod);
+                }
                 return FileVisitResult.CONTINUE;
             }
         });
+    }
+
+    private static void updateMax(AtomicLong target, long candidate) {
+        while (true) {
+            long current = target.get();
+            if (candidate <= current || target.compareAndSet(current, candidate)) {
+                return;
+            }
+        }
     }
 
     private static final Logger logger = Logger.getLogger(UsageComputation.class.getName());

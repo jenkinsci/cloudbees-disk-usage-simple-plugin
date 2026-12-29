@@ -34,6 +34,7 @@
         <l:tabBar>
             <l:tab name="${%Jobs}" href="."/>
             <l:tab name="${%Directories}" active="true" href="./directories"/>
+            <l:tab name="${%Explorer}" href="./explorer"/>
         </l:tabBar>
         <table class="jenkins-table sortable">
             <thead>

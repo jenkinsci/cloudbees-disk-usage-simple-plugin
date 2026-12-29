@@ -44,10 +44,12 @@ import jakarta.inject.Singleton;
 import jakarta.servlet.ServletException;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executor;
@@ -55,6 +57,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import net.sf.json.JSONArray;
+import net.sf.json.JSONObject;
+import org.kohsuke.stapler.verb.GET;
 
 @ExportedBean
 @Extension
@@ -72,6 +77,8 @@ public class QuickDiskUsagePlugin extends Plugin implements ModelObject {
 
     private final CopyOnWriteArrayList<JobDiskItem> jobsUsages = new CopyOnWriteArrayList<>();
 
+    private CopyOnWriteArrayList<ExplorerItem> explorerItems = new CopyOnWriteArrayList<>();
+
     private long lastRunStart = 0;
 
     private long lastRunEnd = 0;
@@ -86,6 +93,9 @@ public class QuickDiskUsagePlugin extends Plugin implements ModelObject {
             load();
         } catch (IOException e) {
             logger.log(Level.WARNING, "Failed to load " + getConfigXml(), e);
+        }
+        if (explorerItems == null) {
+            explorerItems = new CopyOnWriteArrayList<>();
         }
         if (isRunning()) {
             // It's impossible, the plugin was just loaded. Let's reset end date
@@ -126,6 +136,78 @@ public class QuickDiskUsagePlugin extends Plugin implements ModelObject {
             refreshData();
         }
         return jobsUsages;
+    }
+
+    @Exported(inline = true)
+    public CopyOnWriteArrayList<ExplorerItem> getExplorerItems() {
+        if (explorerItems == null) {
+            explorerItems = new CopyOnWriteArrayList<>();
+        }
+        if (System.currentTimeMillis() - lastRunEnd >= QUIET_PERIOD) {
+            refreshData();
+        }
+        return explorerItems;
+    }
+
+    /**
+     * Returns JSON data for the Explorer tab (workspaces, tools, caches, plugin backups, and jobs).
+     * Requires {@link Jenkins#SYSTEM_READ}.
+     */
+    @GET
+    public void doExplorerData(StaplerRequest2 req, StaplerResponse2 res) throws IOException {
+        Jenkins jenkins = Jenkins.get();
+        jenkins.checkPermission(Jenkins.SYSTEM_READ);
+
+        if (explorerItems == null) {
+            explorerItems = new CopyOnWriteArrayList<>();
+        }
+        JSONArray items = new JSONArray();
+        for (ExplorerItem item : explorerItems) {
+            JSONObject obj = new JSONObject();
+            obj.put("relativePath", item.getRelativePath());
+            obj.put("name", item.getName());
+            obj.put("category", item.getCategory());
+            obj.put("categoryDisplayName", item.getCategoryDisplayName());
+            obj.put("sizeBytes", item.getSizeBytes());
+            obj.put("fileCount", item.getFileCount());
+            obj.put("lastModifiedMillis", item.getLastModifiedMillis());
+            obj.put("orphaned", item.isOrphaned());
+            obj.put("owningJobFullName", item.getOwningJobFullName());
+            obj.put("directory", item.isDirectory());
+            obj.put("container", item.isContainer());
+            items.add(obj);
+        }
+
+        // Also include job directory usage from existing jobsUsages without any extra filesystem walk
+        for (JobDiskItem job : jobsUsages) {
+            if (job.getUsage() <= 0) {
+                continue;
+            }
+            JSONObject obj = new JSONObject();
+            obj.put("relativePath", "jobs/" + job.getFullName().replace("/", "/jobs/"));
+            obj.put("name", job.getFullName());
+            obj.put("category", ExplorerItem.Category.JOB.name());
+            obj.put("categoryDisplayName", ExplorerItem.Category.JOB.getDisplayName());
+            obj.put("sizeBytes", job.getUsage() * 1024L);
+            obj.put("fileCount", job.getCount());
+            obj.put("lastModifiedMillis", 0L);
+            obj.put("orphaned", false);
+            obj.put("owningJobFullName", job.getFullName());
+            obj.put("directory", true);
+            obj.put("container", false);
+            items.add(obj);
+        }
+
+        JSONObject payload = new JSONObject();
+        payload.put("lastRunStart", lastRunStart);
+        payload.put("lastRunEnd", lastRunEnd);
+        payload.put("running", isRunning());
+        payload.put("items", items);
+
+        res.setContentType("application/json; charset=UTF-8");
+        res.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        res.setHeader("Cache-Control", "no-store");
+        res.getWriter().write(payload.toString());
     }
 
     @Exported
@@ -315,10 +397,18 @@ public class QuickDiskUsagePlugin extends Plugin implements ModelObject {
             Jenkins jenkins = Jenkins.get();
             try (ACLContext old = ACL.as2(ACL.SYSTEM2)) {
                 UsageComputation uc = new UsageComputation(Arrays.asList(Paths.get(System.getProperty("java.io.tmpdir")), jenkins.getRootDir().toPath()));
+                ExplorerCollector explorerCollector = new ExplorerCollector(jenkins.getRootDir().toPath(), jenkins);
+                uc.setSubtreeObserver(explorerCollector);
                 registerJobs(uc);
                 registerDirectories(uc);
                 total.set(uc.getItemsCount());
                 uc.compute();
+                List<ExplorerItem> collected = explorerCollector.buildResult();
+                if (explorerItems == null) {
+                    explorerItems = new CopyOnWriteArrayList<>();
+                }
+                explorerItems.clear();
+                explorerItems.addAll(collected);
                 
                 // Adds JENKINS_FS section with relevant disk usage info
                 File rootPath = getJenkinsBaseDirectory();
